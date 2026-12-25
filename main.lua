@@ -7,19 +7,27 @@ end
 local laps = 0
 local overCheckpoint = false
 local finishFlagArea , checkpointBoxArea
+local totalLaps = 5
+local raceTime= 0
+local raceState = false
+local raceStart = 0
+local endTime = 0
 
 local function inBox(px, py, b)
   return px >= b.x and px <= b.x + b.w and py>= b.y and py <= b.y + b.h
-end 
+end
 
 
+local function formatTime(t)
+  return string.format("%d:%05.2f", math.floor(t/60), t % 60)
+end
 
 
 
 function love.draw()
   love.graphics.setColor(0.2, 0.8, 0.2)
   love.graphics.rectangle("fill", 0, 0, 800, 600)
-  
+
     --oval road
   love.graphics.setColor(0.2, 0.2, 0.24)
   love.graphics.ellipse("fill", 400, 350, 350, 230)
@@ -35,7 +43,7 @@ function love.draw()
   --Right
   love.graphics.draw(grandstand, 650, 35, 0.5, 5, 5)
 
-  love.graphics.draw(finishFlag, 330, 420, 0, 5, 7) 
+  love.graphics.draw(finishFlag, 330, 420, 0, 5, 7)
 
   love.graphics.draw(checkPoint, 330, 30,0, 5, 14)
 
@@ -47,6 +55,30 @@ function love.draw()
   love.graphics.setColor(1, 1, 1)
   love.graphics.print("Laps: " .. laps, 10, 10)
 
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.print("Time: " .. formatTime(raceTime), 10, 30)
+
+  if laps >= totalLaps then
+    love.graphics.setColor(0.5, 0.2, 0.6)
+    love.graphics.rectangle("fill", 250, 100, 300, 300)
+    love.graphics.setColor(0.4,0.1,0.4)
+    love.graphics.setLineWidth(10)
+    love.graphics.rectangle("line", 250, 100, 300, 300)
+    love.graphics.setLineWidth(1)
+    
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.printf("FINISHED!", 0, 200 ,800, "center")
+
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.printf(formatTime(endTime), 0, 240, 800,"center" )
+
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.printf("Press R to Return", 0, 300 ,800, "center" )
+    --love.graphics.printf("Finnished! " .. formatTime(endTime).. " Press R to restart", 0, 250, 800, "center")
+    
+  end
+  
+
 end
 
 function love.load()
@@ -55,15 +87,19 @@ function love.load()
   finishFlag =  love.graphics.newImage("sprites/Finish.png")
   checkPoint = love.graphics.newImage("sprites/Checkpoint.png")
   carImg = love.graphics.newImage("sprites/Blue car.png")
+  
   car = { x= 400, y=470, angle = 0, vx = 0, vy=0, steer =0}
-  finishFlagArea = { x = 330, y = 420, w = finishFlag:getWidth() * 5, h = finishFlag:getHeight() * 7}
-  checkpointBoxArea = { x = 330, y = 30,  w = checkPoint:getWidth() * 5, h = checkPoint:getHeight() * 14}
+  -- Hitbox for the two points
+  finishFlagArea = { x = 380, y = 450, w = 30, h = 140}
+  checkpointBoxArea = { x = 380, y = 114,  w = 30, h = 126}
 end
 
 local function restart()
   car = { x= 400, y=470, angle = 0, vx = 0, vy=0, steer =0}
   laps = 0
   overCheckpoint = false
+  raceTime = 0
+  raceState = false
 end
 
 function love.keypressed(key)
@@ -73,7 +109,10 @@ function love.keypressed(key)
 end
 
 
+
+
 function love.update(dt)
+  --raceTime = raceTime + dt
   dt = math.min(dt,1/30)
   local gas = love.keyboard.isDown("up", "w")
   local brake = love.keyboard.isDown("down", "s")
@@ -81,7 +120,18 @@ function love.update(dt)
   local right = love.keyboard.isDown("right", "d")
   local handbrake = love.keyboard.isDown("space")
 
+  if not raceState and gas and laps < totalLaps then
+    raceState = true
+    raceStart = love.timer.getTime()
+  end
 
+  if raceState then 
+    raceTime = love.timer.getTime() - raceStart
+  end
+
+  
+
+  
 
   local range = (right and 1 or 0) - (left and 1 or 0)
   car.steer = car.steer + (range - car.steer) * math.min(1,dt*9)
@@ -102,9 +152,9 @@ function love.update(dt)
   local sy = fx
   forward = car.vx * fx+ car.vy * fy
   local side = car.vx * sx + car.vy * sy
-
+  --Max Speed of the car
   if gas then
-    forward = forward +  30 + dt
+    forward = forward +  20 + dt
   end
   if brake then
     if forward > 5 then
@@ -131,15 +181,20 @@ function love.update(dt)
   car.x = car.x + car.vx * dt
   car.y = car.y + car.vy * dt
 
-  if inBox(car.x, car.y, checkpointBoxArea) then
+  if inBox(car.x, car.y , checkpointBoxArea) then
     overCheckpoint = true
   end
 
-  if overCheckpoint and inBox(car.x, car.y, finishFlagArea) then
-    laps = laps + 1
-    overCheckpoint = false
-  end
 
+  if raceState and overCheckpoint and inBox(car.x, car.y, finishFlagArea) then
+    laps = laps +1
+    overCheckpoint = false
+    if laps >= totalLaps then
+      raceState = false
+      endTime = raceTime
+    end
+  end
+   
 
 end
 
