@@ -12,6 +12,7 @@ local raceTime= 0
 local raceState = false
 local raceStart = 0
 local endTime = 0
+local penaltyTimer = 0
 
 local function inBox(px, py, b)
   return px >= b.x and px <= b.x + b.w and py>= b.y and py <= b.y + b.h
@@ -46,6 +47,38 @@ function love.draw()
   love.graphics.draw(finishFlag, 330, 420, 0, 5, 7)
 
   love.graphics.draw(checkPoint, 330, 30,0, 5, 14)
+
+ 
+  
+  love.graphics.setColor(0.3, 0.7,0.8)
+  love.graphics.ellipse("fill", 400, 350, 150, 60)
+  
+  love.graphics.setColor(0.2, 0.2,0.4)
+  love.graphics.ellipse("fill", 400, 350,120, 40 )
+  
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.draw(lilyPad, 400, 300, 0, 4, 4)
+
+  if penaltyTimer > 0 then
+
+    love.graphics.setColor(0.11, 0.37, 0.53)
+    love.graphics.setLineWidth(10)
+    love.graphics.rectangle("line", 250, 10, 300, 50)
+    love.graphics.setLineWidth(1)
+    
+    love.graphics.setColor(0.18, 0.56, 0.75)
+    love.graphics.rectangle("fill", 250, 10, 300, 50)
+
+    love.graphics.newFont(40)
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.printf("Splash! +3 seconds", 250, 30, 300, "center")
+    love.graphics.newFont(12)
+
+
+  end
+
+  
+  
 
 
   local w, h = carImg:getDimensions()
@@ -87,11 +120,14 @@ function love.load()
   finishFlag =  love.graphics.newImage("sprites/Finish.png")
   checkPoint = love.graphics.newImage("sprites/Checkpoint.png")
   carImg = love.graphics.newImage("sprites/Blue car.png")
+  lilyPad = love.graphics.newImage("sprites/Liltypad.png")
   
   car = { x= 400, y=470, angle = 0, vx = 0, vy=0, steer =0}
   -- Hitbox for the two points
   finishFlagArea = { x = 380, y = 450, w = 30, h = 140}
   checkpointBoxArea = { x = 380, y = 114,  w = 30, h = 126}
+  pondArea = {x= 400, y = 350, w = 150, h = 60}
+
 end
 
 local function restart()
@@ -100,6 +136,17 @@ local function restart()
   overCheckpoint = false
   raceTime = 0
   raceState = false
+  penaltyTimer = 0
+end
+
+local function penalty()
+  overCheckpoint = false
+  car = {x = 400, y = 470, angle = 0, vx = 0, vy = 0, steer = 0}
+  inPond = false
+  raceStart  = raceStart - 3
+  penaltyTimer = 1
+  
+  
 end
 
 function love.keypressed(key)
@@ -119,6 +166,10 @@ function love.update(dt)
   local left = love.keyboard.isDown("left", "a")
   local right = love.keyboard.isDown("right", "d")
   local handbrake = love.keyboard.isDown("space")
+
+  if penaltyTimer > 0 then
+    penaltyTimer = penaltyTimer - dt
+  end
 
   if not raceState and gas and laps < totalLaps then
     raceState = true
@@ -193,6 +244,10 @@ function love.update(dt)
       raceState = false
       endTime = raceTime
     end
+  end
+
+  if raceState and insideEllipse(car.x, car.y, 400, 350, 120, 40) then
+    penalty()
   end
    
 
