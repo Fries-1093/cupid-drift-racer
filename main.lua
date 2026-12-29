@@ -20,6 +20,7 @@ local SinkingTime = 1
 local gameStart = false
 
 
+
 local function inBox(px, py, b)
   return px >= b.x and px <= b.x + b.w and py>= b.y and py <= b.y + b.h
 end
@@ -331,7 +332,7 @@ function love.update(dt)
   --Max Speed of the car
   if gas then
     -- maybe too fast old was 20 + dt
-    forward = forward +  1300 * dt
+    forward = forward +  780 * dt
   end
   if brake then
     if forward > 5 then
@@ -341,8 +342,8 @@ function love.update(dt)
     end
   end
 
-  local OnTrack = insideEllipse(car.x, car.y, 400, 350, 350, 230) and not insideEllipse(car.x, car.y, 400, 350, 220, 110)
-  forward = forward * math.exp(-(onTrack and 1.5 or 3.2) * dt)
+  local onTrack = insideEllipse(car.x, car.y, 400, 350, 350, 230) and not insideEllipse(car.x, car.y, 400, 350, 220, 110)
+  forward = forward * math.exp(-(onTrack and 1.5 or 8) * dt)
 
   --changes the grip for better drift 
   local grip = 10
@@ -359,6 +360,29 @@ function love.update(dt)
   car.x = car.x + car.vx * dt
   car.y = car.y + car.vy * dt
 
+  if car.x < 20 then
+    car.x = 20
+    car.vx = 0
+  end
+
+  if car.x > 780 then
+    car.x = 780
+    car.vx = 0
+  end
+
+  if car.y < 20 then
+    car.y = 20
+    car.vy = 0
+  end
+
+  if car.y > 580 then
+    car.y = 580
+    car.vy = 0
+  end
+
+
+
+  
   if inBox(car.x, car.y , checkpointBoxArea) then
     overCheckpoint = true
   end
